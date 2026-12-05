@@ -5,7 +5,10 @@
 
 ## 当前状态
 - **阶段 0 ✅ 项目骨架**（2026-12-05）：目录、package.json、进度文档。
-- 阶段 1 ⏳ 经济引擎 + 无头模拟（`public/js/engine/`，`tests/`）
+- **阶段 1 ✅ 引擎全量**（2026-12-05）：`public/js/engine/` 下 rng/data/world/sim/game/customers/rivals/events/ideas/advisor/ending/lines/flow。
+  - `flow.js` 是唯一入口：`start → begin → [morning → resolveScene → open → resolveScene → night → advance]×28 → ending`。
+  - 无头测试：`node tests/invariants.mjs`（账本/现金连续/利润恒等/存档往返，26350 项全过）、`node tests/sim-strategies.mjs 10`（策略平衡）、`node tests/story.mjs <seed> <bot>`（故事线）、`node tests/trace.mjs`（逐日明细）。
+  - 当前平衡（10 种子均值净资产）：佛系 ≈1.9 万、精明 ≈2.4 万、低价高效 ≈1.9 万、良心高质 ≈1.8 万、赔本赚吆喝 ≈0.3 万、盲目扩张 ≈0.3 万（有破产）。
 - 阶段 2 ⬜ 核心循环 UI（观察 → 备货定价 → 营业动画 → 算账）
 - 阶段 3 ⬜ 重点顾客 / 对手 / 事件短剧 / 盘哥直播 / 自由点子 / 结局
 - 阶段 4 ⬜ AI 服务端代理 + 协议 + 本地模拟模式
@@ -30,5 +33,6 @@ docs/          设计、经济模型、AI 协议、测试、迭代记录
 ```
 
 ## 下一步（恢复开发时先看这里）
-1. 写 `engine/`：rng、data、world、sim、game。
-2. 写 `tests/sim-strategies.mjs` 用多种子 × 多策略跑平衡。
+1. 写 UI：`public/index.html` + `public/css/style.css` + `public/js/ui/*`（标题 → 转一圈观察 → 备货 → 营业动画 → 算账 → 场景对话 → 夜间 → 结局/分享卡）。
+2. 写 AI 层：`public/js/ai/`（本地模拟：自由文本解析；远程：`/api/ai`）和 `server/`。
+3. 浏览器实机试玩（Playwright 已预装），至少三轮迭代。
