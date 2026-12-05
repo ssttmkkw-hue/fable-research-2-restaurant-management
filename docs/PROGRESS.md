@@ -15,8 +15,12 @@
   - 存档：每步自动存 localStorage（`bsx_save_v3`），刷新后"继续上次"。
   - 实机试玩脚本：`node server/server.js` 后 `node tests/e2e-play.mjs --seed 20261 --days 28 --reload 6 [--shots dir]`（Playwright 手机视口，全程 28 天 + 刷新恢复，0 控制台错误）。
 - **阶段 3 ✅（内容已在引擎内）**：重点顾客记忆、对手、事件短剧、盘哥直播、自由点子、多称号结局均已接入界面。
-- 阶段 4 🚧 AI：客户端适配层 `public/js/ai/*` 已完成（本地模拟 + 远程调用 + 数字校验）；`server/ai.js` 目前是占位（永远"未启用"），**下一步实现真实代理**。
-- 阶段 5 ⬜ 多轮试玩迭代、截图、文档（DESIGN/ECONOMY/AI-PROTOCOL/TEST-REPORT/ITERATIONS/KNOWN-ISSUES、README）
+- **阶段 4 ✅ AI 代理**（2026-12-05）：`server/ai.js`（Anthropic 官方 SDK / OpenAI 兼容两种上游；任务白名单、每局/每日预算、限流、超时、用量统计）、`server/prompts.js`（6 个任务的提示词与输出结构）、`server/env.js`（读 `.env`）、`.env.example`、`docs/AI-PROTOCOL.md`。
+  - 默认关闭：不设 `AI_PROVIDER` 就是本地模拟，不产生费用。
+  - `npm test` = 引擎不变量 + `tests/ai-proxy.mjs`（对着 `tests/mock-llm.mjs` 模拟上游，88 项断言：两种上游的请求形状、密钥不外泄、坏输出被拦下、超时/5xx/拒答/预算用尽全部降级）。
+  - 浏览器整局（真实模型模式 → 模拟上游）：种子 777，28 天，86 次调用（群聊 28 / 对白 14 / 对手 28 / 连麦 15 / 结局 1），0 错误。
+  - **真实模型的台词质量、延迟、费用未验证**（没有密钥、未获授权付费），已在 AI-PROTOCOL.md 的"验证状态"里写明。
+- 阶段 5 🚧 多轮试玩迭代、截图、文档（DESIGN/ECONOMY/TEST-REPORT/ITERATIONS/KNOWN-ISSUES、README）
 
 ## 已定的关键设计决定（不要推翻，除非试玩证明不好玩）
 - 技术栈：零依赖。前端原生 ES Modules（无构建、无 CDN，大陆可访问）；Node 内置 http 做静态服务 + `/api/ai` 代理。
@@ -37,6 +41,6 @@ docs/          设计、经济模型、AI 协议、测试、迭代记录
 ```
 
 ## 下一步（恢复开发时先看这里）
-1. `server/ai.js`：`/api/ai` 代理（Anthropic / OpenAI 兼容两种上游，任务白名单、预算、超时），`server/prompts.js`，`.env.example`，`tests/mock-llm.mjs` 模拟上游验证协议。
-2. 试玩迭代 ≥3 轮（重点：前几天的节奏、笑点密度、重复操作），每轮记到 `docs/ITERATIONS.md`。
-3. 截图进 `docs/screenshots/`，写齐文档与 README。
+1. 试玩迭代 ≥3 轮，每轮记到 `docs/ITERATIONS.md`。已知待处理：开局头几天卖得太少、价格弹性过陡（`sim.js` 的 `PRICE_K=4`、工人/学生的 `budgetAdj<1` 使"行情价"对他们偏贵）、初始知名度 0.3 让前几天冷清；还没逐张看过的界面截图（踩点线索、营业动画、夜间、各弹层、直播、结局分享图）。
+2. 截图进 `docs/screenshots/`，写 DESIGN / ECONOMY / TEST-REPORT / KNOWN-ISSUES 与完整 README（启动说明、固定种子、开发时间与消耗的如实记录）。
+3. 最终回答任务书的三个问题。
