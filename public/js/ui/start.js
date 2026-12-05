@@ -2,7 +2,7 @@
 import { h, toast, openSheet, money } from './dom.js';
 import { sky, sun, buildings, ground, walkers, legend } from './pano.js';
 import { AI, setMode } from '../ai/index.js';
-import { SLOTS, SEGMENTS, CATEGORIES, CAT_IDS, START_CASH, DAYS_TOTAL, WEEKDAY_NAMES } from '../engine/data.js';
+import { SLOTS, SEGMENTS, CATEGORIES, CAT_IDS, START_CASH, DAYS_TOTAL, WEEKDAY_NAMES, LIVING_COST } from '../engine/data.js';
 import { observe, lookAt, noteClue } from '../engine/observe.js';
 import { catScoreAtSpot } from '../engine/world.js';
 
@@ -61,6 +61,7 @@ export function introScreen(App) {
     ['npc', '老妈', '工作说辞就辞？行。卡里那一万是你全部家当，折腾完了就回来考编。'],
     ['npc', '表哥大强', '摆摊？格局小了！要干就干旗舰店，梭哈是一种智慧！'],
     ['me', '……我先摆四个礼拜试试。'],
+    ['npc', '房东（微信）', `提醒一下，合租那间的房租加上你自己吃饭，一天摊下来 ${LIVING_COST} 块。摆不摆摊都照收哈 🌹`],
     ['npc', '盘哥（直播间）', '新老板是吧？先别讲故事。来，镜头举高，原地转一圈——让我看看你打算把摊支在哪。'],
     ['sys', `你有 ${s.observe.left} 次蹲点观察的机会。人多的地方不一定好卖，看清楚谁在路过、谁在找吃的、谁已经在这儿卖了。`],
   ];

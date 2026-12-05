@@ -18,6 +18,7 @@ const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
 let shotN = 0;
+let nightShot = false;
 const shot = async (name) => { if (!SHOTS) return; await page.waitForTimeout(380); await page.screenshot({ path: `${SHOTS}/${String(++shotN).padStart(2, '0')}-${name}.png` }); };
 const log = (...a) => { if (!QUIET) console.log(...a); };
 const st = () => page.evaluate(() => { const s = window.__app.state; return s ? { day: s.day, phase: s.phase, cash: Math.round(s.cash), pending: !!s.pendingScene, spot: s.spotId, cat: s.products[0] && s.products[0].cat } : null; });
@@ -108,23 +109,30 @@ for (let d = 1; d <= DAYS && !ended; d++) {
   const profit = await page.locator('#profit-v').innerText();
   if (d <= 2 || d === 8) { await page.waitForTimeout(400); await shot(`settle-d${d}`); }
   await click('#btn-close');
-  await page.waitForSelector('#btn-sleep, .scene-head', { timeout: 15000 });
-  if (await has('.scene-head')) { await playScene(`d${d}-evening`); await page.waitForSelector('#btn-sleep'); }
-  if (await has('#btn-live')) {
-    await shot(`night-invite-d${d}`);
-    await click('#btn-live');
-    for (let k = 0; k < 8; k++) { await page.waitForSelector('.opt, #btn-live-end', { timeout: 20000 }); if (await has('#btn-live-end')) break; if (k === 2) await shot(`live-d${d}`); await page.locator('.opt').first().click(); await page.waitForTimeout(700); }
-    await shot(`live-end-d${d}`);
-    await click('#btn-live-end');
-    await page.waitForSelector('#btn-sleep');
+  // 收摊之后：可能有傍晚的事、可能有夜间新闻/连麦/借钱；夜里无事时会直接到第二天早上
+  for (let guard = 0; guard < 12; guard++) {
+    await page.waitForSelector('#btn-sleep, .scene-head, #btn-open, #end-title', { timeout: 20000 });
+    if (await has('#end-title')) break;
+    const cur = await st();
+    if (cur.day > d) break;
+    if (await has('.scene-head')) { await playScene(`d${d}-evening`); await page.waitForTimeout(200); continue; }
+    if (await has('#btn-live')) {
+      await shot(`night-invite-d${d}`);
+      await click('#btn-live');
+      for (let k = 0; k < 8; k++) { await page.waitForSelector('.opt, #btn-live-end', { timeout: 20000 }); if (await has('#btn-live-end')) break; if (k === 2) await shot(`live-d${d}`); await page.locator('.opt').first().click(); await page.waitForTimeout(700); }
+      await shot(`live-end-d${d}`);
+      await click('#btn-live-end');
+      await page.waitForTimeout(250);
+      continue; // 下播后：有夜间新闻就回到夜间页，没有就直接天亮
+    }
+    if (await has('#btn-loan-family')) await click('#btn-loan-family'); else if (await has('#btn-loan-online')) await click('#btn-loan-online');
+    if (!nightShot && d >= 2) { nightShot = true; await shot(`night-d${d}`); }
+    await click('#btn-sleep');
+    await page.waitForTimeout(250);
   }
-  if (await has('#btn-loan-family')) await click('#btn-loan-family'); else if (await has('#btn-loan-online')) await click('#btn-loan-online');
-  if (d === 2 || d === 9) await shot(`night-d${d}`);
   const s1 = await st();
   log(`第 ${d} 天 净利 ${profit} 现金 ${s1.cash}  (${((Date.now() - td) / 1000).toFixed(1)}s)`);
   dayTimes.push(Date.now() - td);
-  await click('#btn-sleep');
-  await page.waitForTimeout(150);
   if (await has('#end-title')) ended = true;
 }
 if (ended || await has('#end-title')) {

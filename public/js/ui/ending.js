@@ -9,10 +9,16 @@ const REASON = { finish: '撑满了 28 天', bankrupt: '资金链断了', quit: 
 function wrapText(ctx, text, x, y, maxW, lh, maxLines = 9) {
   let line = ''; let n = 0;
   for (const ch of String(text)) {
-    if (ctx.measureText(line + ch).width > maxW) { ctx.fillText(line, x, y); y += lh; line = ch; if (++n >= maxLines - 1) { /* keep going on the last line */ } } else line += ch;
+    if (ctx.measureText(line + ch).width > maxW && !'，。！？、；：”’）》…"'.includes(ch)) { ctx.fillText(line, x, y); y += lh; line = ch; if (++n >= maxLines - 1) { /* keep going on the last line */ } } else line += ch;
   }
   if (line) { ctx.fillText(line, x, y); y += lh; }
   return y;
+}
+
+function clip(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
 }
 
 function drawShare(canvas, e, quote) {
@@ -37,14 +43,24 @@ function drawShare(canvas, e, quote) {
   c.fillStyle = '#e2574c'; c.font = F(68, 900); c.textAlign = 'center'; c.fillText(e.grade, 0, 24); c.restore(); c.textAlign = 'left';
   // 数字
   const stats = [['身家', money(e.nw)], ['累计净利', signed(e.totalProfit)], ['熟客', String(e.regulars)], ['口碑', String(e.rep)], ['卖出', `${e.totalUnits} 份`], ['烧心', `${e.hb} 人`]];
-  const sy = Math.max(y + 24, 500);
+  const sy = y + 20;
   stats.forEach((st, i) => {
-    const x = 76 + (i % 3) * 196; const yy = sy + Math.floor(i / 3) * 110;
+    const x = 76 + (i % 3) * 196; const yy = sy + Math.floor(i / 3) * 106;
     c.fillStyle = '#f6ead2'; c.beginPath(); c.roundRect(x, yy, 180, 92, 14); c.fill();
     c.fillStyle = '#7a6652'; c.font = F(21, 400); c.fillText(st[0], x + 16, yy + 34);
     c.fillStyle = '#3a2a1c'; c.font = F(32, 800); c.fillText(st[1], x + 16, yy + 74);
   });
-  if (e.tags.length) { c.fillStyle = '#7a5a2b'; c.font = F(22, 600); c.fillText('另获：' + e.tags.join(' · '), 76, 748); }
+  // 名场面：证书下半截放这一局最有戏的几件事（放不下就少放）
+  const bottom = e.tags.length ? 712 : 750;
+  let hy = sy + 198 + 36;
+  c.font = F(22, 400);
+  for (const t of (e.highlights || [])) {
+    if (hy > bottom) break;
+    c.fillStyle = '#b3412f'; c.fillText(`第${t.day}天`, 76, hy);
+    c.fillStyle = '#4a3423'; c.fillText(clip(c, `${t.icon} ${t.text}`, W - 152 - 86), 162, hy);
+    hy += 34;
+  }
+  if (e.tags.length) { c.fillStyle = '#7a5a2b'; c.font = F(22, 600); c.fillText(clip(c, '另获：' + e.tags.join(' · '), W - 152), 76, 748); }
   // 盘哥
   c.fillStyle = '#3a2a1c'; c.beginPath(); c.roundRect(36, 804, W - 72, 170, 20); c.fill();
   c.fillStyle = '#ff9f43'; c.font = F(24, 800); c.fillText('🧮 盘哥锐评', 60, 846);

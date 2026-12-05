@@ -13,11 +13,17 @@ export const SLOTS = [
 export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const slotIndex = (id) => SLOT_IDS.indexOf(id);
 
+// 新摊在一个地方的起始知名度，以及头几天的"新摊尝鲜"效应
+export const START_AWARE = 0.4;
+export const OPENING = { boost: 0.35, life: 5 };
+// 老板自己也要吃饭交房租：每天都扣，出不出摊都一样。很多小店"赚钱"只是因为没给自己算工资
+export const LIVING_COST = 90;
+
 // 客群：效用与满意度的权重
 export const SEGMENTS = {
   worker: {
     id: 'worker', name: '工友', emoji: '👷', color: '#f5a623',
-    budgetAdj: 0.92, pW: 1.35, repW: 0.35, portW: 0.55, tol: 8,
+    budgetAdj: 0.95, pW: 1.35, repW: 0.35, portW: 0.55, tol: 8,
     visit: 0.62, conv: 0.104, wom: 0.5, alpha: 0.16, novelty: 0.1,
     qSat: 0.35, valueSat: 0.5, portSat: 0.12,
     appetite: [0.55, 0.8, 0.6, 0.2],
@@ -33,7 +39,7 @@ export const SEGMENTS = {
   },
   neighbor: {
     id: 'neighbor', name: '街坊', emoji: '👵', color: '#d0021b',
-    budgetAdj: 0.85, pW: 1.5, repW: 0.9, portW: 0.25, tol: 12,
+    budgetAdj: 0.9, pW: 1.5, repW: 0.9, portW: 0.25, tol: 12,
     visit: 0.55, conv: 0.104, wom: 1.0, alpha: 0.22, novelty: 0.15,
     qSat: 0.55, valueSat: 0.55, portSat: 0.06,
     appetite: [0.32, 0.15, 0.3, 0.08],
@@ -41,7 +47,7 @@ export const SEGMENTS = {
   },
   student: {
     id: 'student', name: '学生', emoji: '🎒', color: '#7ed321',
-    budgetAdj: 0.85, pW: 1.3, repW: 0.6, portW: 0.3, tol: 10,
+    budgetAdj: 0.9, pW: 1.3, repW: 0.6, portW: 0.3, tol: 10,
     visit: 0.45, conv: 0.064, wom: 0.8, alpha: 0.18, novelty: 0.9,
     qSat: 0.4, valueSat: 0.5, portSat: 0.08,
     appetite: [0.4, 0.45, 0.5, 0.12],
@@ -144,7 +150,7 @@ export const SPOT_TYPES = {
       commuter: [2600, 700, 2300, 500], office: [350, 200, 300, 60], student: [150, 60, 150, 30],
       neighbor: [80, 60, 100, 20], worker: [60, 20, 60, 10], night: [0, 0, 60, 200],
     },
-    fee: [70, 40, 70, 40], outside: [1.2, 1.6, 1.6, 1.3], shopRent: 460, shopUpfront: 26000,
+    fee: [70, 40, 70, 40], outside: [1.0, 1.4, 1.4, 1.1], shopRent: 460, shopUpfront: 26000,
     weekend: { commuter: 0.45, office: 0.3, student: 0.9, neighbor: 1.1, worker: 0.9, night: 1.3 },
     chengguan: 0.2,
     entities: ['courier', 'bikehub', 'internetbar'],
@@ -156,7 +162,7 @@ export const SPOT_TYPES = {
       office: [650, 950, 380, 80], commuter: [500, 250, 450, 80], worker: [30, 40, 30, 0],
       student: [20, 30, 30, 10], neighbor: [40, 40, 50, 10], night: [0, 0, 40, 90],
     },
-    fee: [50, 70, 40, 20], outside: [1.1, 1.95, 1.5, 1.1], shopRent: 400, shopUpfront: 24000,
+    fee: [50, 70, 40, 20], outside: [0.75, 1.6, 1.15, 0.75], shopRent: 400, shopUpfront: 24000,
     weekend: { office: 0.12, commuter: 0.4, student: 1.0, neighbor: 1.0, worker: 1.0, night: 1.0 },
     chengguan: 0.14,
     entities: ['gym', 'frontdesk', 'cowork'],
@@ -168,7 +174,7 @@ export const SPOT_TYPES = {
       worker: [260, 320, 280, 60], commuter: [80, 60, 80, 20], neighbor: [40, 30, 50, 10],
       office: [10, 15, 10, 0], student: [10, 10, 15, 5], night: [0, 0, 15, 30],
     },
-    fee: [20, 25, 20, 10], outside: [0.5, 1.5, 1.2, 0.8], shopRent: 160, shopUpfront: 12000,
+    fee: [20, 25, 20, 10], outside: [0.15, 1.15, 0.85, 0.45], shopRent: 160, shopUpfront: 12000,
     weekend: { worker: 0.85, commuter: 0.6, neighbor: 1.1, office: 1, student: 1, night: 1 },
     chengguan: 0.05,
     entities: ['projectdept', 'dorm', 'hardware'],
@@ -180,7 +186,7 @@ export const SPOT_TYPES = {
       neighbor: [520, 220, 600, 120], student: [120, 40, 160, 30], office: [150, 30, 160, 40],
       commuter: [200, 60, 180, 30], worker: [30, 20, 40, 10], night: [0, 0, 50, 110],
     },
-    fee: [30, 20, 35, 20], outside: [1.3, 1.9, 1.8, 1.3], shopRent: 230, shopUpfront: 16000,
+    fee: [30, 20, 35, 20], outside: [0.95, 1.55, 1.45, 0.95], shopRent: 230, shopUpfront: 16000,
     weekend: { neighbor: 1.25, student: 1.3, office: 0.9, commuter: 0.5, worker: 1, night: 1.3 },
     chengguan: 0.08,
     entities: ['squaredance', 'drivingschool', 'mahjong', 'courier'],
@@ -192,7 +198,7 @@ export const SPOT_TYPES = {
       student: [700, 600, 900, 150], neighbor: [120, 60, 150, 30], commuter: [100, 60, 100, 20],
       office: [40, 40, 40, 10], worker: [10, 10, 10, 0], night: [0, 0, 20, 40],
     },
-    fee: [40, 40, 50, 15], outside: [1.1, 2.0, 1.4, 1.2], shopRent: 270, shopUpfront: 18000,
+    fee: [40, 40, 50, 15], outside: [0.75, 1.65, 1.05, 0.85], shopRent: 270, shopUpfront: 18000,
     weekend: { student: 0.25, neighbor: 1.1, commuter: 0.7, office: 0.5, worker: 1, night: 1.2 },
     chengguan: 0.12,
     entities: ['club', 'internetbar', 'cramschool'],
@@ -204,7 +210,7 @@ export const SPOT_TYPES = {
       night: [0, 0, 350, 900], student: [0, 0, 200, 250], office: [0, 0, 250, 200],
       neighbor: [0, 0, 200, 150], worker: [0, 0, 120, 150], commuter: [0, 0, 150, 80],
     },
-    fee: [0, 0, 70, 150], outside: [9.0, 9.0, 2.2, 2.3], shopRent: 360, shopUpfront: 22000,
+    fee: [0, 0, 70, 150], outside: [9.0, 9.0, 1.85, 1.95], shopRent: 360, shopUpfront: 22000,
     weekend: { night: 1.45, student: 1.5, office: 1.3, neighbor: 1.3, worker: 1.1, commuter: 0.8 },
     chengguan: 0.03, closedSlots: ['morning', 'noon'],
     entities: ['internetbar', 'ktv', 'driverhub'],

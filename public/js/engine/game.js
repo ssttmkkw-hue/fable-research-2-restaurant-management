@@ -2,7 +2,7 @@
 // 状态是纯 JSON，可直接存 localStorage。
 import { clamp } from './rng.js';
 import {
-  DAYS_TOTAL, START_CASH, SLOT_IDS, SEG_IDS, CATEGORIES, UPGRADES, HELPER_WAGE, slotIndex, SEGMENTS, TIERS,
+  DAYS_TOTAL, START_CASH, SLOT_IDS, SEG_IDS, CATEGORIES, UPGRADES, HELPER_WAGE, slotIndex, SEGMENTS, TIERS, START_AWARE,
 } from './data.js';
 import { generateWorld, bestSlotsFor } from './world.js';
 import { simulateDay, collectFx, unitCostOf, fixedCostsToday, maxSlots, estimatePotential, serveRateOf, staffFactor, demandFactor } from './sim.js';
@@ -53,7 +53,8 @@ export function chooseStart(state, spotId, catId) {
   state.products = [prod];
   state.slots = bestSlotsFor(catId, spot, Math.min(2, maxSlotsFor(state)));
   state.aware[spotId] = {};
-  for (const g of SEG_IDS) state.aware[spotId][g] = 0.3;
+  for (const g of SEG_IDS) state.aware[spotId][g] = START_AWARE;
+  state.since = { [spotId]: 1 };
   state.day = 1; state.phase = 'prep';
   prod.stock = suggestStock(state, prod);
   story(state, '🛺', `揣着 ${START_CASH} 块，在${state.world.districtName}的${spot.name}支起了${C.name}摊。`);
@@ -119,10 +120,10 @@ function baseSuggest(state, prod) {
       return Math.max(10, Math.round(dem * k * 1.06 / 5) * 5);
     }
   }
-  const est = estimatePotential(state, state.spotId, prod.cat, { aware: 0.32, rep: 50, price: prod.price });
+  const est = estimatePotential(state, state.spotId, prod.cat, { aware: START_AWARE, rep: 50, price: prod.price });
   let n = 0;
   for (const sid of state.slots) n += est[sid] || 0;
-  return Math.max(15, Math.round(n * 1.1 / 5) * 5);
+  return Math.max(15, Math.round(n * 1.2 / 5) * 5); // 头一天有点"新摊尝鲜"，稍微多备一点
 }
 
 export function setPlan(state, plan) {
@@ -320,7 +321,9 @@ export function moveSpot(state, spotId) {
     state.rep[g] = 50 + (state.rep[g] - 50) * 0.5;
   }
   state.spotId = spotId;
-  if (!state.aware[spotId]) { state.aware[spotId] = {}; for (const g of SEG_IDS) state.aware[spotId][g] = 0.3; }
+  if (!state.aware[spotId]) { state.aware[spotId] = {}; for (const g of SEG_IDS) state.aware[spotId][g] = START_AWARE; }
+  state.since = state.since || {};
+  if (state.since[spotId] == null) state.since[spotId] = state.day; // 第一次来才有"新摊尝鲜"；搬回老地方没有
   state.slots = bestSlotsFor(state.products[0].cat, spot, maxSlots(state));
   state.stats.moved++;
   story(state, '🚚', `从${old.name}搬到了${spot.name}。熟客没跟来几个。`);

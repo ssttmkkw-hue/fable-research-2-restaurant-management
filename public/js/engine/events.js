@@ -1,7 +1,7 @@
 // 事件与连续小短剧。每个事件 = 情境 + 选择 + 真实代价 + 后续影响。
 // "真相"（加盟是否骗局、货是否临期、工期…）在 world.truths 里开局即定，这里只读取。
 import { rngFor, clamp } from './rng.js';
-import { CATEGORIES, TIERS, SEG_IDS, SEGMENTS, UPGRADES, ENTITY_TYPES, weekdayOf, DAYS_TOTAL, slotIndex } from './data.js';
+import { CATEGORIES, TIERS, SEG_IDS, SEGMENTS, UPGRADES, ENTITY_TYPES, weekdayOf, DAYS_TOTAL, slotIndex, START_AWARE } from './data.js';
 import {
   addPolicy, addMod, story, cashMove, buyAsset, shopQuote, openShop, avgRep, loanRoom, fireHelper,
 } from './game.js';
@@ -29,7 +29,7 @@ const mainProd = (s) => s.products[0];
 const catName = (s) => CATEGORIES[mainProd(s).cat].name;
 const avg = (arr, f) => (arr.length ? arr.reduce((a, x) => a + f(x), 0) / arr.length : 0);
 function repAll(state, n) { for (const g of SEG_IDS) state.rep[g] = clamp(state.rep[g] + n, 0, 100); }
-function awareAll(state, n) { const a = state.aware[state.spotId]; for (const g of SEG_IDS) a[g] = clamp((a[g] ?? 0.3) + n, 0, 1); }
+function awareAll(state, n) { const a = state.aware[state.spotId]; for (const g of SEG_IDS) a[g] = clamp((a[g] ?? START_AWARE) + n, 0, 1); }
 function bestAff(state) { return Math.max(0, ...Object.values(state.customers).map((c) => (c.met ? c.aff : 0))); }
 function bestFriend(state) { return Object.values(state.customers).filter((c) => c.met).sort((a, b) => b.aff - a.aff)[0]; }
 

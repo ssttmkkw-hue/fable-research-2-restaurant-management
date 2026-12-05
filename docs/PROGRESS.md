@@ -8,7 +8,7 @@
 - **阶段 1 ✅ 引擎全量**（2026-12-05）：`public/js/engine/` 下 rng/data/world/sim/game/customers/rivals/events/ideas/advisor/ending/lines/flow。
   - `flow.js` 是唯一入口：`start → begin → [morning → resolveScene → open → resolveScene → night → advance]×28 → ending`。
   - 无头测试：`node tests/invariants.mjs`（账本/现金连续/利润恒等/存档往返，26350 项全过）、`node tests/sim-strategies.mjs 10`（策略平衡）、`node tests/story.mjs <seed> <bot>`（故事线）、`node tests/trace.mjs`（逐日明细）。
-  - 当前平衡（10 种子均值净资产）：佛系 ≈1.9 万、精明 ≈2.4 万、低价高效 ≈1.9 万、良心高质 ≈1.8 万、赔本赚吆喝 ≈0.3 万、盲目扩张 ≈0.3 万（有破产）。
+  - 平衡数字以 `docs/ITERATIONS.md` 最新一轮的表为准。
 - **阶段 2 ✅ 核心循环 UI**（2026-12-05）：`public/index.html`、`public/css/style.css`、`public/js/ui/*`。
   - 标题 → 开场 → "转一圈"踩点（`engine/observe.js`，6 次机会、线索热点）→ 选址选品+预估 → 备货定价 → 营业动画 → 小票（漏斗/流失原因/客群对照）→ 场景对话 → 夜间 → 结局+分享图。
   - 弹层：💡点子（自由输入→原语→规则定价）、🛠️家当、👥熟人、🥊对手（交涉）、📒账本（资产负债/借还款）、🧭折腾（搬摊/踩点/开店/换品类/收摊）。
@@ -20,7 +20,10 @@
   - `npm test` = 引擎不变量 + `tests/ai-proxy.mjs`（对着 `tests/mock-llm.mjs` 模拟上游，88 项断言：两种上游的请求形状、密钥不外泄、坏输出被拦下、超时/5xx/拒答/预算用尽全部降级）。
   - 浏览器整局（真实模型模式 → 模拟上游）：种子 777，28 天，86 次调用（群聊 28 / 对白 14 / 对手 28 / 连麦 15 / 结局 1），0 错误。
   - **真实模型的台词质量、延迟、费用未验证**（没有密钥、未获授权付费），已在 AI-PROTOCOL.md 的"验证状态"里写明。
-- 阶段 5 🚧 多轮试玩迭代、截图、文档（DESIGN/ECONOMY/TEST-REPORT/ITERATIONS/KNOWN-ISSUES、README）
+- 阶段 5 🚧 多轮试玩迭代、截图、文档（DESIGN/ECONOMY/TEST-REPORT/KNOWN-ISSUES、README）
+  - **第 1 轮 ✅**（2026-12-05，详见 `docs/ITERATIONS.md`）：需求重标定 + 开业新鲜感、每天 90 元"你自己的房租饭钱"、夜里无事直接天亮、小票上解释"压根没考虑你"（`engine/insight.js`）、固定开销明细、结局评分/称号重标 + 新结局"负资产经营学博士"、分享图加"名场面"。
+  - 第 2 轮 ⏳：自由输入与失败路径（破产/主动收摊）实测、重复事件的文字变化、笑点密度、多种子浏览器整局。
+  - 第 3 轮 ⏳：真人节奏（读字时间）、营业动画细节、剩余界面。
 
 ## 已定的关键设计决定（不要推翻，除非试玩证明不好玩）
 - 技术栈：零依赖。前端原生 ES Modules（无构建、无 CDN，大陆可访问）；Node 内置 http 做静态服务 + `/api/ai` 代理。
@@ -41,6 +44,8 @@ docs/          设计、经济模型、AI 协议、测试、迭代记录
 ```
 
 ## 下一步（恢复开发时先看这里）
-1. 试玩迭代 ≥3 轮，每轮记到 `docs/ITERATIONS.md`。已知待处理：开局头几天卖得太少、价格弹性过陡（`sim.js` 的 `PRICE_K=4`、工人/学生的 `budgetAdj<1` 使"行情价"对他们偏贵）、初始知名度 0.3 让前几天冷清；还没逐张看过的界面截图（踩点线索、营业动画、夜间、各弹层、直播、结局分享图）。
+1. 继续第 2、3 轮迭代，每轮记到 `docs/ITERATIONS.md`（文件末尾"留给下一轮"是待办）。
 2. 截图进 `docs/screenshots/`，写 DESIGN / ECONOMY / TEST-REPORT / KNOWN-ISSUES 与完整 README（启动说明、固定种子、开发时间与消耗的如实记录）。
 3. 最终回答任务书的三个问题。
+
+常用命令：`npm start`（8787 端口）、`npm test`、`node tests/sim-strategies.mjs 8`、`node tests/e2e-play.mjs --seed 4242 --spot office --cat zhujiao --days 28 [--shots dir] [--style free]`。

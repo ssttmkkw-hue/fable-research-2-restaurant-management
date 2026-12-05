@@ -3,12 +3,12 @@
 import { rngFor, clamp } from './rng.js';
 import {
   SLOTS, SLOT_IDS, slotIndex, SEGMENTS, SEG_IDS, CATEGORIES, TIERS, PORTIONS, WEATHERS,
-  HELPER_WAGE, isWeekend,
+  HELPER_WAGE, isWeekend, START_AWARE, OPENING, LIVING_COST,
 } from './data.js';
 
 const sigmoid = (x) => 1 / (1 + Math.exp(-x));
 const FIT_K = 2.0; // 品类匹配度进入效用的系数
-const PRICE_K = 4.0; // 相对价差进入效用的系数
+const PRICE_K = 3.2; // 相对价差进入效用的系数
 
 // ---------- 政策效果汇总 ----------
 export function activePolicies(state, day = state.day) {
@@ -149,7 +149,16 @@ function playerUtilAdd(state, prod, g, fx) {
     add += (nv.strength || 0) * (nv.seg && nv.seg[g] != null ? nv.seg[g] : SEGMENTS[g].novelty) * decay;
   }
   add += prod.utilAdj || 0;
+  add += openingBoost(state, g);
   return add;
+}
+// 新摊尝鲜：刚到一个地方的头几天，好奇的人会多看一眼、多买一次；新鲜劲几天就过去
+export function openingBoost(state, g, day = state.day) {
+  const since = state.since && state.since[state.spotId];
+  if (since == null) return 0;
+  const age = day - since;
+  if (age < 0 || age >= OPENING.life) return 0;
+  return OPENING.boost * (0.5 + SEGMENTS[g].novelty) * (1 - age / OPENING.life);
 }
 function priceCutFor(fx, g, sid) {
   let cut = 0;
@@ -272,7 +281,7 @@ export function simulateDay(state) {
       const pass = trafficAt(state, spot, g, si, w);
       const interested = pass * SEGMENTS[g].appetite[si] * modMult(state, 'appetite', { spot: spot.id, seg: g, slot: sid });
       per[g].pass += pass; per[g].interested += interested; srep.pass += pass;
-      const aware = clamp((state.aware[spot.id]?.[g] ?? 0.3) + (isShop ? 0.1 : 0), 0, 1);
+      const aware = clamp((state.aware[spot.id]?.[g] ?? START_AWARE) + (isShop ? 0.1 : 0), 0, 1);
 
       const cut = priceCutFor(fx, g, sid);
       const vP = P.map((x) => {
@@ -588,7 +597,7 @@ export function simulateDay(state) {
 
     // 知名度
     const aw = state.aware[spot.id] = state.aware[spot.id] || {};
-    const a0 = aw[g] ?? 0.3;
+    const a0 = aw[g] ?? START_AWARE;
     const regShare = clamp(state.regulars[g] / Math.max(20, cap), 0, 1);
     let gainA = 0.09 + (state.upgrades.sign ? 0.06 : 0) + 0.3 * Sg.wom * regShare + (fx.aware[g] || 0) + (isShop ? 0.04 : 0);
     if (openSlots.length === 0) gainA = -0.03;
@@ -647,6 +656,7 @@ export function fixedCostsToday(state, spot, fx, blocked = {}) {
     if (fee) items.push({ k: 'rent', label: `摊位费（${openSlots.length} 个时段）`, amt: fee });
     if (openSlots.length) items.push({ k: 'util', label: '煤气/水/电瓶', amt: 12 + 6 * openSlots.length });
   }
+  items.push({ k: 'living', label: '你自己的房租饭钱', amt: LIVING_COST });
   if (state.helpers > 0) {
     const wage = Math.round(state.helpers * (state.helperWage || HELPER_WAGE));
     items.push({ k: 'wage', label: `帮手工资 ×${state.helpers}`, amt: wage });

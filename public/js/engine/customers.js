@@ -1,7 +1,7 @@
 // 重点顾客：有身份、预算、偏好、记忆和承诺。普通客流由 sim.js 统计模拟。
 // 每个"桥段(beat)"读取真实状态生成台词，选项的后果是结构化的（政策/订单/口碑/熟客），由引擎执行。
 import { rngFor, clamp } from './rng.js';
-import { SEGMENTS, SEG_IDS, CATEGORIES, TIERS, SLOT_IDS, slotIndex } from './data.js';
+import { SEGMENTS, SEG_IDS, CATEGORIES, TIERS, SLOT_IDS, slotIndex, START_AWARE } from './data.js';
 import { addPolicy, addMod, story, cashMove } from './game.js';
 import { unitCostOf, collectFx } from './sim.js';
 
@@ -40,7 +40,7 @@ const lastOf = (c, type) => { for (let i = c.memory.length - 1; i >= 0; i--) if 
 function repAdd(state, g, n) { state.rep[g] = clamp(state.rep[g] + n, 0, 100); }
 function regAdd(state, g, n) { state.regulars[g] = Math.max(0, (state.regulars[g] || 0) + n); }
 function awareAdd(state, g, n) {
-  const a = state.aware[state.spotId]; a[g] = clamp((a[g] ?? 0.3) + n, 0, 1);
+  const a = state.aware[state.spotId]; a[g] = clamp((a[g] ?? START_AWARE) + n, 0, 1);
 }
 const fmt = (n) => (Math.round(n * 10) / 10).toString();
 const mainProd = (state) => state.products[0];

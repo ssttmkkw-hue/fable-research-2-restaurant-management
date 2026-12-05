@@ -9,7 +9,18 @@ import { sceneScreen } from './scene.js';
 import { advisorScreen } from './advisor.js';
 import { endingScreen } from './ending.js';
 
+import { rngFor } from '../engine/rng.js';
+import { DAYS_TOTAL } from '../engine/data.js';
+
 const KEY = 'bsx_save_v3';
+const QUIET_NIGHTS = [
+  '🌙 夜里无事。三轮车在楼下睡得比你香。',
+  '🌙 一夜无话。梦里还在数零钱。',
+  '🌙 街上安静得只剩冰柜的嗡嗡声。',
+  '🌙 今晚没人找你。难得。',
+  '🌙 洗完锅倒头就睡，闹钟定在四点半。',
+  '🌙 夜里无事。隔壁的猫来巡视了一圈泔水桶。',
+];
 
 export const App = {
   state: null,
@@ -114,6 +125,11 @@ export const App = {
     }
     const n = Flow.night(s, decisions);
     this.save();
+    // 夜里无事就不占一屏：三分之二的夜晚其实什么都没发生，多点一下只是打断节奏
+    if (!n.news.length && !n.wom.length && !n.invite && !n.needLoan) {
+      if (!s.ended && s.day < DAYS_TOTAL) toast(rngFor(s.seed, 'quietnight', s.day).pick(QUIET_NIGHTS), 1500);
+      return this.nextDay();
+    }
     this.show(nightScreen(this, n));
   },
   advisor(done) {

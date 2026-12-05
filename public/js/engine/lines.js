@@ -2,6 +2,7 @@
 // 这是"可理解的反馈"的一部分：顾客嘴里说的原因，就是引擎里他离开的原因。
 import { rngFor } from './rng.js';
 import { SEGMENTS, SEG_IDS, CATEGORIES } from './data.js';
+import { whyIgnored } from './insight.js';
 
 const POOL = {
   buy: {
@@ -67,6 +68,22 @@ const POOL = {
   orderFail: ['不够数啊老板？', '说好的份数呢'],
   clearance: ['收摊价？那来两份', '打折了！给我包起来'],
   cheapSus: ['这么便宜……能吃吗？', '便宜得我有点慌'],
+  // 想吃东西、但压根没往你这儿看的人。{c}=品类名
+  noslot: {
+    morning: ['大早上吃{c}？胃还没醒呢', '早饭吃{c}，我这是要去扛水泥吗', '早上哪有工夫吃{c}'],
+    noon: ['中午就吃个{c}？下午顶不住', '午饭得是正经饭，{c}不算', '{c}当午饭？两点就饿了'],
+    evening: ['晚上吃{c}？回家还有饭呢', '晚饭吃{c}，总觉得差点意思', '这个点吃{c}，我妈要骂的'],
+    night: ['大半夜吃{c}？', '夜里谁吃{c}啊，来点下酒的才对', '{c}是白天的东西'],
+  },
+  notaste: {
+    worker: ['{c}？吃不饱，干活的要硬菜', '{c}不顶事，两口就没了', '我们班组没人吃{c}'],
+    office: ['{c}太油了，下午还要开会', '吃{c}一身味儿，回工位要被嫌弃', '{c}……今天想吃清爽点'],
+    neighbor: ['{c}啊，我自己在家做才几块钱', '家里老头子不爱吃{c}', '{c}吃多了不消化'],
+    student: ['{c}？我妈天天做', '{c}太普通了，想吃点新鲜的', '吃{c}发不了朋友圈'],
+    commuter: ['{c}拿着没法挤地铁', '{c}边走边吃不方便', '（看了一眼{c}，没停）'],
+    night: ['夜里吃{c}没气氛', '{c}配不了酒', '来点烤的才对，{c}算了'],
+  },
+  unaware: ['咦，这儿什么时候多了个摊？', '（低头看手机，从你摊前走过去了）', '这摊是新来的吧，没见过'],
 };
 
 export function lineFor(seed, day, i, kind, seg, extra = {}) {
@@ -74,7 +91,7 @@ export function lineFor(seed, day, i, kind, seg, extra = {}) {
   let pool = POOL[kind];
   if (pool && !Array.isArray(pool)) pool = pool[seg] || pool.commuter;
   if (!pool) return '';
-  return rng.pick(pool).replace('{r}', extra.rival || '对面');
+  return rng.pick(pool).replace('{r}', extra.rival || '对面').replace(/\{c\}/g, extra.cat || '这个');
 }
 
 // 把一天的报告变成一串用于动画的"瞬间"（带台词），按时段和 tick 排序
@@ -102,12 +119,25 @@ export function buildBubbles(state, report, max = 26) {
     const n2 = Math.min(3, Math.round(s.toRival / 10));
     if (rivalName) for (let k = 0; k < n2; k++) out.push({ ...any(), kind: 'rival', seg: g, text: lineFor(seed, day, i++, 'rival', g, { rival: rivalName }) });
   }
+  // 压根没考虑你的人：时段不对 / 口味不对 / 没注意到（原因来自 insight.js，与结算页的解释一致）
+  if (slotIds.length) {
+    const catName = report.products[0] ? CATEGORIES[report.products[0].cat].name : '这个';
+    for (const w of whyIgnored(state, report, 3)) {
+      const n = Math.min(2, 1 + Math.floor(w.missed / 60));
+      for (let k = 0; k < n; k++) {
+        const at = any();
+        if (w.reason === 'slot') out.push({ ...at, kind: 'nofit', seg: w.seg, text: lineFor(seed, day, i++, 'noslot', at.slot, { cat: catName }) });
+        else if (w.reason === 'taste') out.push({ ...at, kind: 'nofit', seg: w.seg, text: lineFor(seed, day, i++, 'notaste', w.seg, { cat: catName }) });
+      }
+    }
+    if (report.unaware >= 15) out.push({ ...any(), kind: 'unaware', seg: 'commuter', text: lineFor(seed, day, i++, 'unaware') });
+  }
   if (report.hbYesterday > 0 && slotIds.length) for (let k = 0; k < Math.min(2, report.hbYesterday); k++) out.push({ slot: slotIds[0], tick: 1 + k * 2, kind: 'heartburn', seg: 'neighbor', text: lineFor(seed, day, i++, 'heartburn') });
   if (report.backflow > 2 && slotIds.length) out.push({ ...any(), kind: 'back', seg: 'neighbor', text: lineFor(seed, day, i++, 'back') });
   const prod = report.products[0];
   if (prod && prod.price < CATEGORIES[prod.cat].refPrice * 0.68 && slotIds.length) out.push({ ...any(), kind: 'cheapSus', seg: 'office', text: lineFor(seed, day, i++, 'cheapSus') });
   // 排序 + 截断（优先保留"有信息量"的）
-  const weight = { soldout: 5, balk: 4, price: 4, rival: 4, heartburn: 6, back: 6, happy: 3, unhappy: 4, regular: 3, buy: 1, orderOk: 5, orderFail: 6, clearance: 3, cheapSus: 4 };
+  const weight = { nofit: 5, unaware: 3, soldout: 5, balk: 4, price: 4, rival: 4, heartburn: 6, back: 6, happy: 3, unhappy: 4, regular: 3, buy: 1, orderOk: 5, orderFail: 6, clearance: 3, cheapSus: 4 };
   const slotOrder = (s) => ['morning', 'noon', 'evening', 'night'].indexOf(s);
   let arr = out.filter((b) => slotIds.includes(b.slot));
   if (arr.length > max) {

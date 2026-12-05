@@ -4,6 +4,7 @@ import { sky, sun, buildings, ground, walkers, PEOPLE } from './pano.js';
 import { panels } from './panels.js';
 import { AI, packChatter } from '../ai/index.js';
 import { SLOTS, SLOT_IDS, SEGMENTS, SEG_IDS, CATEGORIES, TIERS, PORTIONS, WEATHERS, UPGRADES, DAYS_TOTAL, WEEKDAY_NAMES, weekdayOf, isWeekend, slotIndex } from '../engine/data.js';
+import { whyIgnored } from '../engine/insight.js';
 import { setPlan, planPreview, suggestStock, avgRep, netWorth, loanRoom, takeLoan, totalDebt } from '../engine/game.js';
 import { activePolicies, maxSlots } from '../engine/sim.js';
 import { rivalsAt } from '../engine/rivals.js';
@@ -134,7 +135,7 @@ export function prepScreen(App) {
     const be = Number.isFinite(pv.breakeven) ? pv.breakeven : null;
     const short = pv.buyTotal > s.cash;
     const preview = h('div', { class: 'preview' },
-      h('div', null, '今天固定开销 ', h('b', { class: 'num' }, money(pv.fixed.total))),
+      h('div', { style: { gridColumn: '1 / -1' } }, '今天固定开销 ', h('b', { class: 'num' }, money(pv.fixed.total)), h('span', { class: 'lightmuted' }, `（${pv.fixed.items.map((e) => `${e.label.replace(/（.*）/, '')} ${e.amt}`).join(' + ')}）`)),
       h('div', null, '保本要卖 ', h('b', { class: 'num' }, be != null ? `${be} 份` : '卖一份亏一份')),
       h('div', null, '进货要花 ', h('b', { class: 'num', style: short ? { color: '#ff8a80' } : null }, money(pv.buyTotal)), short ? ' ⚠钱不够' : ''),
       h('div', null, '手脚最快能出 ', h('b', { class: 'num' }, `${pv.capacity} 份`)));
@@ -156,7 +157,7 @@ export function prepScreen(App) {
 }
 
 // ======================= 营业动画 =======================
-const LOST = new Set(['balk', 'soldout', 'price', 'rival', 'unhappy', 'heartburn', 'orderFail', 'cheapSus']);
+const LOST = new Set(['balk', 'soldout', 'price', 'rival', 'unhappy', 'heartburn', 'orderFail', 'cheapSus', 'nofit', 'unaware']);
 const WIN = new Set(['happy', 'back', 'orderOk']);
 
 export function runScreen(App, res) {
@@ -185,7 +186,7 @@ export function runScreen(App, res) {
   const bubble = (b) => {
     if (skip) return;
     const S = SEGMENTS[b.seg] || SEGMENTS.commuter;
-    const el = h('div', { class: 'bubble' + (LOST.has(b.kind) ? ' lost' : WIN.has(b.kind) ? ' win' : b.kind === 'regular' ? ' reg' : ''), 'data-who': `${S.emoji} ${b.kind === 'regular' ? '熟客·' : ''}${S.name}`, style: { left: (6 + (lane % 2) * 30 + Math.random() * 6) + '%', top: (13 + (lane % 4) * 8) + '%' } }, b.text);
+    const el = h('div', { class: 'bubble' + (LOST.has(b.kind) ? ' lost' : WIN.has(b.kind) ? ' win' : b.kind === 'regular' ? ' reg' : ''), 'data-who': `${S.emoji} ${b.kind === 'regular' ? '熟客·' : ''}${S.name}`, style: { left: (6 + (lane % 2) * 30 + Math.random() * 6) + '%', top: (21 + (lane % 4) * 8) + '%' } }, b.text);
     lane++; view.appendChild(el); setTimeout(() => el.remove(), 2700);
   };
   const floaty = (text) => { if (skip) return; const f = h('div', { class: 'floaty', style: { left: (12 + Math.random() * 14) + '%', bottom: '50%' } }, text); view.appendChild(f); setTimeout(() => f.remove(), 1000); };
@@ -254,6 +255,7 @@ export function settleScreen(App, res) {
   ];
   const worst = losses.reduce((a, b) => (b[1] > a[1] ? b : a), losses[0]);
   const elsewhere = Math.max(0, rep.interested - arrive - rep.unaware - rep.priceLost - rep.toRival);
+  const why = whyIgnored(s, rep, 2);
   const main = rep.products[0];
   const marginUnit = main.price - main.unitCost;
   const wasteNet = rep.wasteCost - rep.salvage;
@@ -281,6 +283,7 @@ export function settleScreen(App, res) {
     h('div', { class: 'funnel' }, fbar('路过', rep.pass), fbar('想吃东西', rep.interested), fbar('走到摊前', arrive), fbar('买到了', rep.served)),
     h('div', { class: 'lossgrid' }, losses.map((L) => h('div', { class: 'loss' + (L === worst && L[1] >= 5 ? ' worst' : ''), title: L[2] }, h('b', { class: 'num' }, String(L[1])), L[0]))),
     h('div', { class: 'loss', style: { marginTop: '6px' } }, h('b', { class: 'num' }, elsewhere.toLocaleString('en-US')), '压根没考虑你：去了食堂、便利店、别的摊，或者回家吃'),
+    why.length ? h('div', { class: 'whybox' }, why.map((w) => h('div', null, `${SEGMENTS[w.seg].emoji} 想吃东西的${SEGMENTS[w.seg].name}有 `, h('b', { class: 'num' }, String(w.interested)), ` 人，只买了 ${w.served} 份：${w.text}。`))) : null,
     h('table', { class: 'tbl', style: { marginTop: '8px' } }, h('tr', null, h('th', null, '谁'), h('th', null, '路过'), h('th', null, '想吃'), h('th', null, '买了'), h('th', null, '吃完')),
       SEG_IDS.filter((g) => rep.segs[g].interested >= 5).sort((a, b) => rep.segs[b].interested - rep.segs[a].interested).slice(0, 4).map((g) => h('tr', null, h('td', null, `${SEGMENTS[g].emoji} ${SEGMENTS[g].name}`), h('td', null, String(rep.segs[g].pass)), h('td', null, String(rep.segs[g].interested)), h('td', null, h('b', null, String(rep.segs[g].served))), h('td', null, satFace(rep.segs[g].sat))))),
     worst[1] >= 5 ? h('div', { class: 'muted', style: { marginTop: '6px' } }, `今天漏得最多的：${worst[0]}（${worst[1]} 人）。${worst[2]}`) : h('div', { class: 'muted', style: { marginTop: '6px' } }, rep.units < 25 && rep.interested > 200 ? '街上想吃东西的人不少，但你卖的不是他们想的那一口——品类、价位和这里的人对不上。' : null));
