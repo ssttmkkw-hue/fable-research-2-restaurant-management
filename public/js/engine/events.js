@@ -252,7 +252,7 @@ const EVENTS = {
         buyAsset(s, 'up_speaker', UPGRADES.speaker.name, 120, UPGRADES.speaker.resale); s.upgrades.speaker = true;
         return { lines: [['sys', '"微信收款——六元。"这是你听过最动听的声音。']], fx: [['bad', `损失 ${loss} 元`], ['good', '已装播报音箱，以后不会再被贴码']] };
       }
-      if (rngFor(s.seed, 'qr2').chance(0.45)) s.events.queue.push({ day: s.day + rngFor(s.seed, 'qr2d').int(4, 8), id: 'qr' });
+      if ((s.events.seen.qr || 0) < 2 && rngFor(s.seed, 'qr2').chance(0.6)) s.events.queue.push({ day: s.day + rngFor(s.seed, 'qr2d').int(4, 8), id: 'qr' });
       return { lines: [['sys', '你把那张码撕了下来，胶还挺粘。']], fx: [['bad', `损失 ${loss} 元`]] };
     },
   },
@@ -688,7 +688,7 @@ const EVENTS = {
           { id: 'b', label: '只接一半，保证质量', hint: '' },
           { id: 'c', label: '做不了，谢谢', hint: '' },
         ],
-        placeholder: '可以谈价格或数量',
+        placeholder: '可以谈价格或数量，比如"40 份，每份 12 块"', custom: true,
       };
     },
     resolve(s, opt, extra) {
@@ -898,7 +898,7 @@ export function getEvent(id) { return EVENTS[id]; }
 function buildScene(state, id, data) {
   const ev = EVENTS[id];
   const sc = ev.build(state, data || {});
-  return { kind: 'event', id, data: data || {}, title: ev.title, speaker: sc.speaker, text: sc.text.filter(Boolean), options: sc.options, placeholder: sc.placeholder || '', free: !!sc.placeholder };
+  return { kind: 'event', id, data: data || {}, title: ev.title, speaker: sc.speaker, text: sc.text.filter(Boolean), options: sc.options, placeholder: sc.placeholder || '', free: !!sc.placeholder, custom: !!sc.custom };
 }
 
 // ---------- 早晨：取一个事件（最多 1 个互动事件）----------

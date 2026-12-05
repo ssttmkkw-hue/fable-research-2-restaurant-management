@@ -97,13 +97,23 @@ export function story(state, icon, text) {
 
 // ---------- 计划 ----------
 export function suggestStock(state, prod) {
+  return baseSuggest(state, prod) + (prod === state.products[0] ? ordersDue(state) : 0);
+}
+// 今天要交付的预订单（团餐）份数——开档前会先从备货里打包
+export function ordersDue(state) {
+  let n = 0;
+  for (const od of collectFx(state).orders) if (!od.days || od.days.includes(state.day)) n += od.units || 0;
+  return n;
+}
+function baseSuggest(state, prod) {
   // 基于昨天的实际需求（卖出 + 没买到的），再按"天气预报 + 周末"的客流系数折算；否则用保守预估
   const last = state.reports[state.reports.length - 1];
   if (last && last.spotId === state.spotId) {
     const pr = last.products.find((p) => p.cat === prod.cat);
     if (pr && last.units > 0) {
       const share = pr.sold / last.units;
-      const dem = pr.sold + (last.soldout + last.balk * 0.2) * share;
+      const ordY = (last.orders || []).reduce((a, o) => a + (o.delivered || 0), 0); // 昨天的团餐不算日常需求
+      const dem = Math.max(0, pr.sold - (prod === state.products[0] ? ordY : 0)) + (last.soldout + last.balk * 0.2) * share;
       const f0 = last.dfactor || 0, f1 = demandFactor(state, state.day, true);
       const k = f0 > 0 ? clamp(f1 / f0, 0.25, 3) : 1;
       return Math.max(10, Math.round(dem * k * 1.06 / 5) * 5);

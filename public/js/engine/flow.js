@@ -2,7 +2,7 @@
 //   begin → [morning → (事件场景) → open → (顾客场景/终局场景) → night → advance] × 28 → ending
 import { DAYS_TOTAL, SEG_IDS } from './data.js';
 import * as G from './game.js';
-import { initCustomers, dailyImpressions, checkPromises, pickBeat, resolveBeat, nightlyWordOfMouth } from './customers.js';
+import { initCustomers, dailyImpressions, checkPromises, pickBeat, resolveBeat, nightlyWordOfMouth, affAdd, CHARACTERS } from './customers.js';
 import { planEvents, morningEvent, resolveEvent, preOpen, postClose, finalEvent } from './events.js';
 import { rivalsNight, checkTruce, rivalsAt } from './rivals.js';
 import { checkHomework, makeSession } from './advisor.js';
@@ -38,6 +38,12 @@ export function resolveScene(state, scene, opt, extra) {
   let res;
   if (scene.kind === 'customer') res = resolveBeat(state, scene.id, opt, extra);
   else res = resolveEvent(state, scene, opt, extra);
+  // 自由回答的语气（由 AI 或本地解析器判断）只有一个小而有界的后果：重点顾客的好感
+  if (scene.kind === 'customer' && extra && extra.tone && state.customers[scene.who]) {
+    const c = state.customers[scene.who];
+    if (extra.tone === 'warm') affAdd(c, 1);
+    if (extra.tone === 'rude') { affAdd(c, -4); res.fx = [...(res.fx || []), ['bad', `${CHARACTERS[scene.who].name}觉得你说话有点冲。`]]; }
+  }
   state.pendingScene = res.next || null;
   return res;
 }

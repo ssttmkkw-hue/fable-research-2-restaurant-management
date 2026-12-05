@@ -9,10 +9,14 @@
   - `flow.js` 是唯一入口：`start → begin → [morning → resolveScene → open → resolveScene → night → advance]×28 → ending`。
   - 无头测试：`node tests/invariants.mjs`（账本/现金连续/利润恒等/存档往返，26350 项全过）、`node tests/sim-strategies.mjs 10`（策略平衡）、`node tests/story.mjs <seed> <bot>`（故事线）、`node tests/trace.mjs`（逐日明细）。
   - 当前平衡（10 种子均值净资产）：佛系 ≈1.9 万、精明 ≈2.4 万、低价高效 ≈1.9 万、良心高质 ≈1.8 万、赔本赚吆喝 ≈0.3 万、盲目扩张 ≈0.3 万（有破产）。
-- 阶段 2 ⬜ 核心循环 UI（观察 → 备货定价 → 营业动画 → 算账）
-- 阶段 3 ⬜ 重点顾客 / 对手 / 事件短剧 / 盘哥直播 / 自由点子 / 结局
-- 阶段 4 ⬜ AI 服务端代理 + 协议 + 本地模拟模式
-- 阶段 5 ⬜ 浏览器实机试玩与 ≥3 轮迭代、截图、文档
+- **阶段 2 ✅ 核心循环 UI**（2026-12-05）：`public/index.html`、`public/css/style.css`、`public/js/ui/*`。
+  - 标题 → 开场 → "转一圈"踩点（`engine/observe.js`，6 次机会、线索热点）→ 选址选品+预估 → 备货定价 → 营业动画 → 小票（漏斗/流失原因/客群对照）→ 场景对话 → 夜间 → 结局+分享图。
+  - 弹层：💡点子（自由输入→原语→规则定价）、🛠️家当、👥熟人、🥊对手（交涉）、📒账本（资产负债/借还款）、🧭折腾（搬摊/踩点/开店/换品类/收摊）。
+  - 存档：每步自动存 localStorage（`bsx_save_v3`），刷新后"继续上次"。
+  - 实机试玩脚本：`node server/server.js` 后 `node tests/e2e-play.mjs --seed 20261 --days 28 --reload 6 [--shots dir]`（Playwright 手机视口，全程 28 天 + 刷新恢复，0 控制台错误）。
+- **阶段 3 ✅（内容已在引擎内）**：重点顾客记忆、对手、事件短剧、盘哥直播、自由点子、多称号结局均已接入界面。
+- 阶段 4 🚧 AI：客户端适配层 `public/js/ai/*` 已完成（本地模拟 + 远程调用 + 数字校验）；`server/ai.js` 目前是占位（永远"未启用"），**下一步实现真实代理**。
+- 阶段 5 ⬜ 多轮试玩迭代、截图、文档（DESIGN/ECONOMY/AI-PROTOCOL/TEST-REPORT/ITERATIONS/KNOWN-ISSUES、README）
 
 ## 已定的关键设计决定（不要推翻，除非试玩证明不好玩）
 - 技术栈：零依赖。前端原生 ES Modules（无构建、无 CDN，大陆可访问）；Node 内置 http 做静态服务 + `/api/ai` 代理。
@@ -33,6 +37,6 @@ docs/          设计、经济模型、AI 协议、测试、迭代记录
 ```
 
 ## 下一步（恢复开发时先看这里）
-1. 写 UI：`public/index.html` + `public/css/style.css` + `public/js/ui/*`（标题 → 转一圈观察 → 备货 → 营业动画 → 算账 → 场景对话 → 夜间 → 结局/分享卡）。
-2. 写 AI 层：`public/js/ai/`（本地模拟：自由文本解析；远程：`/api/ai`）和 `server/`。
-3. 浏览器实机试玩（Playwright 已预装），至少三轮迭代。
+1. `server/ai.js`：`/api/ai` 代理（Anthropic / OpenAI 兼容两种上游，任务白名单、预算、超时），`server/prompts.js`，`.env.example`，`tests/mock-llm.mjs` 模拟上游验证协议。
+2. 试玩迭代 ≥3 轮（重点：前几天的节奏、笑点密度、重复操作），每轮记到 `docs/ITERATIONS.md`。
+3. 截图进 `docs/screenshots/`，写齐文档与 README。

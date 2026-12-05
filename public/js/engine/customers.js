@@ -112,7 +112,7 @@ export function checkPromises(state, report) {
           remember(c, state.day, 'broken', `第${state.day}天订了 ${pr.units} 份，只给了 ${got} 份`);
           const g = CHARACTERS[id].seg || 'worker';
           repAdd(state, g, -7); regAdd(state, g, -Math.min(state.regulars[g], 6));
-          results.push({ id, ok: false, text: `${CHARACTERS[id].name}订的 ${pr.units} 份只交了 ${got} 份。他/她记住了，${SEGMENTS[g].name}圈子里也传开了。` });
+          results.push({ id, ok: false, text: `${CHARACTERS[id].name}订的 ${pr.units} 份只交了 ${got} 份。这事被记下了，${SEGMENTS[g].name}圈子里也传开了。` });
         }
       }
       if (pr.kind === 'tier' && pr.status === 'open') {
@@ -208,7 +208,7 @@ const BEATS = [
           { id: 'b', label: '量可以，但得原价', hint: '关系够铁才谈得下来' },
           { id: 'c', label: '明天忙不过来，不接', hint: '稳妥' },
         ],
-        placeholder: '可以还价，比如"12 块，但我每份多给一勺肉"',
+        placeholder: '可以还价，比如"12 块，但我每份多给一勺肉"', custom: true,
       };
     },
     resolve: (s, c, opt, extra) => {
@@ -753,7 +753,7 @@ export function buildBeatScene(state, b, c, report) {
   const sc = b.build(state, c, report);
   return {
     kind: 'customer', id: b.id, who: b.who, speaker: ch,
-    text: sc.text.filter(Boolean), options: sc.options, placeholder: sc.placeholder || '', free: true,
+    text: sc.text.filter(Boolean), options: sc.options, placeholder: sc.placeholder || '', free: true, custom: !!sc.custom,
     memory: c.memory.slice(-6), aff: c.aff,
   };
 }
