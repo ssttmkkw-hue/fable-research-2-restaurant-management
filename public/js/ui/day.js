@@ -60,7 +60,18 @@ export function prepScreen(App) {
     // 情报
     const news = [];
     for (const n of App.morningNotes) news.push(h('div', { class: 'newsline' }, `${n.icon} ${n.text}`));
-    news.push(h('div', { class: 'newsline' }, `📻 天气预报：今天 ${fW.icon}${fW.name}`, fW2 ? `，明天 ${fW2.icon}${fW2.name}` : '', h('span', { class: 'muted' }, '（十次准八次）'), isWeekend(s.day) ? h('span', null, ' · 今天周末，街上的人跟平时不一样') : null));
+    news.push(h('div', { class: 'newsline' }, `📻 天气预报：今天 ${fW.icon}${fW.name}`, fW2 ? `，明天 ${fW2.icon}${fW2.name}` : '', h('span', { class: 'muted' }, '（十次准八次）'), null));
+    // 周末提醒：按这个地点、你出摊的时段，算出周末"想吃东西的人"是平时的几成
+    const wk = weekendShare(s);
+    const dow = weekdayOf(s.day);
+    if (wk != null && (dow === 4 || dow === 5 || dow === 6) && Math.abs(wk - 1) >= 0.25) {
+      const pct = Math.round(wk * 10);
+      const where = spot.name;
+      const txt = wk < 1
+        ? (dow === 4 ? `📅 明天周六。${where}周末想吃东西的人只有平时的 ${pct} 成——备货照减，或者去别处摆两天（"折腾"里能搬）。` : `📅 今天${WEEKDAY_NAMES[dow]}。${where}周末只有平时 ${pct} 成的人，备货别照平时来。`)
+        : (dow === 4 ? `📅 明天周六。${where}周末的人比平时多 ${Math.round((wk - 1) * 100)}%，货可以多备。` : `📅 今天${WEEKDAY_NAMES[dow]}。${where}周末人更多，别卖断货。`);
+      news.push(h('div', { class: 'newsline', style: { color: wk < 1 ? '#b3412f' : '#1e8a4c', fontWeight: '700' } }, txt));
+    }
     const todays = activePolicies(s).filter((p) => p.fx && p.fx.order);
     for (const p of todays) news.push(h('div', { class: 'newsline', style: { color: '#b3412f', fontWeight: '700' } }, `📦 今天要交货：${p.name}——开档前先从备货里打包，货不够就是违约。`));
     const ln = s.lastNight && s.flags.nightDay === s.day - 1 ? s.lastNight.news.filter((n) => n.here).slice(0, 2) : [];
@@ -181,13 +192,19 @@ export function runScreen(App, res) {
   const root = h('div', { class: 'screen' }, view);
   const totalTicks = rep.slotsR.reduce((a, r) => a + Math.max(1, r.ticks.length), 0) || 1;
   let doneTicks = 0, sold = 0, rev = 0, lost = 0, lane = 0;
+  const laneBusy = [0, 0, 0, 0];
   const banner = async (text, ms = 900) => { const b = h('div', { class: 'slotbanner' }, text); view.appendChild(b); await wait(ms); b.remove(); };
   const wait = async (ms) => { if (!skip) await sleep(ms); };
   const bubble = (b) => {
     if (skip) return;
     const S = SEGMENTS[b.seg] || SEGMENTS.commuter;
-    const el = h('div', { class: 'bubble' + (LOST.has(b.kind) ? ' lost' : WIN.has(b.kind) ? ' win' : b.kind === 'regular' ? ' reg' : ''), 'data-who': `${S.emoji} ${b.kind === 'regular' ? '熟客·' : ''}${S.name}`, style: { left: (6 + (lane % 2) * 30 + Math.random() * 6) + '%', top: (21 + (lane % 4) * 8) + '%' } }, b.text);
-    lane++; view.appendChild(el); setTimeout(() => el.remove(), 2700);
+    const now = Date.now();
+    let L = -1;
+    for (let k = 0; k < 4; k++) { const c = (lane + k) % 4; if (laneBusy[c] <= now) { L = c; break; } }
+    if (L < 0) return;
+    laneBusy[L] = now + 3000; lane = L + 1;
+    const el = h('div', { class: 'bubble' + (LOST.has(b.kind) ? ' lost' : WIN.has(b.kind) ? ' win' : b.kind === 'regular' ? ' reg' : ''), 'data-who': `${S.emoji} ${b.kind === 'regular' ? '熟客·' : ''}${S.name}`, style: { left: (L % 2 ? 30 : 5) + '%', top: (20.5 + L * 9) + '%' } }, b.text);
+    view.appendChild(el); setTimeout(() => el.remove(), 3100);
   };
   const floaty = (text) => { if (skip) return; const f = h('div', { class: 'floaty', style: { left: (12 + Math.random() * 14) + '%', bottom: '50%' } }, text); view.appendChild(f); setTimeout(() => f.remove(), 1000); };
 
@@ -205,7 +222,7 @@ export function runScreen(App, res) {
       for (const w of walkers(crowd, R.slot, s.seed + rep.day, { max: 18, bandH: 90, forks: false })) walkLayer.appendChild(w);
       if (R.blocked) { await banner(`${S.icon} ${S.name}：${R.blocked === 'dodge' ? '躲巡查，没出摊' : R.blocked === 'caught' ? '被请走了' : '没能出摊'}`, 1300); doneTicks += 1; continue; }
       await banner(`${S.icon} ${S.name} ${S.time}`, 700);
-      const bubbles = (rep.bubbles || []).filter((b) => b.slot === R.slot);
+      const bubbles = spread(pickQuotes((rep.bubbles || []).filter((b) => b.slot === R.slot), 5), R.ticks.length);
       const price = R.served > 0 ? R.revenue / R.served : 0;
       let stamped = false;
       for (let t = 0; t < R.ticks.length; t++) {
@@ -222,7 +239,7 @@ export function runScreen(App, res) {
           for (const b of bubbles) if (b.tick === t) bubble(b);
         }
         doneTicks++; bar.style.width = Math.round(doneTicks / totalTicks * 100) + '%';
-        await wait(125);
+        await wait(175);
       }
       view.querySelectorAll('.soldstamp').forEach((n) => n.remove());
       await wait(350);
@@ -232,6 +249,30 @@ export function runScreen(App, res) {
     App.settle();
   })();
   return root;
+}
+
+// 从一堆气泡里挑几句：先保证每种"原因"各有一句，再按出现顺序补满
+export function pickQuotes(list, n) {
+  const out = []; const kinds = new Set();
+  for (const b of list) if (!kinds.has(b.kind)) { kinds.add(b.kind); out.push(b); }
+  for (const b of list) { if (out.length >= n) break; if (!out.includes(b)) out.push(b); }
+  return out.slice(0, n);
+}
+// 把挑出来的气泡在一个时段里匀开
+function spread(list, ticks) {
+  const sorted = list.slice().sort((a, b) => a.tick - b.tick);
+  return sorted.map((b, k) => ({ ...b, tick: Math.min(ticks - 1, Math.round((k + 0.4) * ticks / Math.max(1, sorted.length))) }));
+}
+
+// 周末 / 平日 "想吃东西的人"之比（只看当前地点、当前出摊时段）
+function weekendShare(s) {
+  const spot = s.world.spots[s.spotId];
+  let wd = 0, we = 0;
+  for (const g of SEG_IDS) for (const sid of s.slots) {
+    const si = slotIndex(sid); const n = (spot.traffic[g][si] || 0) * SEGMENTS[g].appetite[si];
+    wd += n; we += n * (spot.weekend[g] ?? 1);
+  }
+  return wd > 0 ? we / wd : null;
 }
 
 // ======================= 小票 =======================
@@ -262,6 +303,9 @@ export function settleScreen(App, res) {
   const offItems = (rep.off || []).filter((e) => e.amt);
   const regNow = totalReg(s); const reg0 = Math.round(SEG_IDS.reduce((a, g) => a + rep.segs[g].reg0, 0));
   const rep0 = SEG_IDS.filter((g) => rep.segs[g].served > 0);
+  const heard = pickQuotes(rep.bubbles || [], 4);
+  const heardCard = heard.length ? h('div', { class: 'card' }, h('h3', null, '👂 摊前听到的'),
+    heard.map((b) => { const S = SEGMENTS[b.seg] || SEGMENTS.commuter; return h('div', { class: 'heard' + (LOST.has(b.kind) ? ' lost' : '') }, h('span', { class: 'hw' }, `${S.emoji} ${b.kind === 'regular' ? '熟客' : S.name}`), h('span', null, `“${b.text}”`)); })) : null;
   const chatBox = h('div', { class: 'chat' }, h('div', { class: 'hd' }, '街坊们的群聊 · 加载中…'));
 
   const receipt = h('div', { class: 'receipt' },
@@ -300,7 +344,7 @@ export function settleScreen(App, res) {
     (res.promises || []).map((p) => h('div', { class: 'fx ' + (p.ok ? 'good' : 'bad'), style: { marginTop: '6px' } }, p.text)));
 
   const root = h('div', { class: 'screen' },
-    h('div', { class: 'scroll', style: { paddingTop: '18px' } }, receipt, flow, detail, chatBox),
+    h('div', { class: 'scroll', style: { paddingTop: '18px' } }, receipt, flow, heardCard, detail, chatBox),
     h('div', { class: 'foot' }, h('button', { class: 'btn', id: 'btn-close', onclick: () => App.afterSettle() }, s.pendingScene ? '收摊——咦，有人找' : '收摊')));
 
   // 街谈巷议：真实模型或本地模拟，明确标注来源

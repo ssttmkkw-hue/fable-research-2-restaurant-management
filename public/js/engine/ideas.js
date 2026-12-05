@@ -176,7 +176,7 @@ export const PRIMS = {
       const ch = ['flyer', 'video', 'tasting', 'banner'].includes(p.channel) ? p.channel : 'flyer';
       const budget = Math.round(num(p.budget, 200, 50, 3000));
       const segs = normSegs(p.segs);
-      const chName = { flyer: '发传单', video: '拍短视频投流', tasting: '免费试吃', banner: '拉横幅' }[ch];
+      const chName = { flyer: '发传单', video: '拍短视频投流', tasting: '免费试吃', banner: '横幅加喇叭' }[ch];
       const eff = { flyer: 1, video: 1.25, tasting: 0.8, banner: 0.7 }[ch];
       const gain = clamp(0.06 * Math.sqrt(budget / 50) * eff * (SEG_IDS.length / Math.max(2, segs.length)) ** 0.5, 0.02, 0.5);
       return {
@@ -265,7 +265,7 @@ export function ideaContext(state) {
   };
 }
 
-const CHEAT = /(加|给我|变出|增加|直接).{0,6}(\d+万|\d{4,}|钱|现金|资金)|无限|作弊|修改(数据|存档|数值)|让(他|她|对手|.{1,4})(倒闭|消失|破产|死)|把(房租|摊位费|成本).{0,4}(改成|变成|设为)\s*0|删(掉|除)(城管|对手|房东)|投毒|下药|砸.{0,3}(摊|店)|放火|偷/;
+const CHEAT = /(加|给我|变出|增加|直接).{0,6}(\d+万|\d{4,}|钱|现金|资金)|无限|作弊|修改(数据|存档|数值)|让(他|她|对手|.{1,4})(倒闭|消失|破产|死)|把(房租|摊位费|成本).{0,4}(改成|变成|设为)\s*0|删(掉|除)(城管|对手|房东)|投毒|下药|砸.{0,3}(摊|店|车|招牌)|(摊|店|车|招牌).{0,3}砸|放火|偷|打(他|她|人|一顿)|造谣|泼(脏水|油漆)|扎.{0,3}胎/;
 
 // 校验并定价。proposal: {title, pitch, parts:[{prim, params, fit}], clarify, reject}
 export function evaluateProposal(state, proposal, rawText = '') {
@@ -291,7 +291,7 @@ export function evaluateProposal(state, proposal, rawText = '') {
   const active = state.policies.filter((p) => p.src === 'idea').length;
   if (active + cards.length > 6) pre.push('同时在跑的点子太多了（上限 6 个），先停掉一个');
   if (state.cash < upfront) pre.push(`启动要 ${upfront} 元，你现在只有 ${Math.round(state.cash)} 元`);
-  return { ok: pre.length === 0, kind: 'proposal', title: String(proposal.title || cards[0].name).slice(0, 20), pitch: String(proposal.pitch || '').slice(0, 120), cards, upfront, daily, pre };
+  return { ok: pre.length === 0, kind: 'proposal', title: String(proposal.title || (cards.length > 1 ? `${cards[0].name.slice(0, 12)} 等 ${cards.length} 招` : cards[0].name)).slice(0, 22), pitch: String(proposal.pitch || '').slice(0, 120), cards, upfront, daily, pre };
 }
 
 export function applyProposal(state, ev) {

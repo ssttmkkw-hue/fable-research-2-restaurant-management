@@ -233,14 +233,17 @@ const EVENTS = {
       const early = friend && friend.aff >= 14;
       const loss = Math.round(y.revenue * (early ? 0.06 : 0.28));
       s.events.tmp = { loss, early, friend: friend ? friend.id : null };
+      const again = (s.events.seen.qr || 0) >= 2; // seen 在出场前已经 +1
       return {
         speaker: early ? CHARACTERS[friend.id] : NPCS.sys,
         text: early
           ? [`老板！你这收款码怎么换头像了？我刚扫完，收款人叫"*强"，你不姓强吧？`, `（你低头一看：你的收款码上被人贴了一张一模一样大小的码）`, `还好${CHARACTERS[friend.id].name}眼尖，只被扫走了 ${loss} 块。`]
-          : [`昨晚对账，营业额比卖出去的份数少了一截。`, `你盯着收款码看了很久——上面被人贴了一张别人的码，贴得比你的还正。`, `昨天有 ${loss} 块，付给了一个叫"*强"的人。`],
+          : again
+            ? [`对账，又少了一截。你心里咯噔一下，低头看收款码。`, `又是他。这回还给码过了塑，边角压得平平整整——比你自己那张讲究多了。`, `昨天有 ${loss} 块，又付给了"*强"。你开始怀疑，这条街上生意最稳的人是他。`]
+            : [`昨晚对账，营业额比卖出去的份数少了一截。`, `你盯着收款码看了很久——上面被人贴了一张别人的码，贴得比你的还正。`, `昨天有 ${loss} 块，付给了一个叫"*强"的人。`],
         options: [
           { id: 'a', label: '买个播报音箱（120 元）', hint: '"微信收款 X 元"——没播报就是没到账', disabled: s.cash < 120 },
-          { id: 'b', label: '以后勤看着点', hint: '不花钱；有可能再中招' },
+          { id: 'b', label: again ? '我就不信他还来' : '以后勤看着点', hint: again ? '不花钱；上回你也是这么想的' : '不花钱；有可能再中招' },
         ],
       };
     },
@@ -253,7 +256,7 @@ const EVENTS = {
         return { lines: [['sys', '"微信收款——六元。"这是你听过最动听的声音。']], fx: [['bad', `损失 ${loss} 元`], ['good', '已装播报音箱，以后不会再被贴码']] };
       }
       if ((s.events.seen.qr || 0) < 2 && rngFor(s.seed, 'qr2').chance(0.6)) s.events.queue.push({ day: s.day + rngFor(s.seed, 'qr2d').int(4, 8), id: 'qr' });
-      return { lines: [['sys', '你把那张码撕了下来，胶还挺粘。']], fx: [['bad', `损失 ${loss} 元`]] };
+      return { lines: [['sys', (s.events.seen.qr || 0) >= 2 ? '你把码撕下来，想了想，在背面写了"*强，你妈喊你回家吃饭"，又贴了回去。' : '你把那张码撕了下来，胶还挺粘。']], fx: [['bad', `损失 ${loss} 元`]] };
     },
   },
 

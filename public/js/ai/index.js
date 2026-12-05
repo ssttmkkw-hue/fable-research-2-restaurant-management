@@ -2,7 +2,7 @@
 // 每次返回都带 src: 'ai' | 'local'，界面据此打标，绝不把模板冒充模型。
 import { validateTask } from './validate.js';
 import { localIdeaParse, localSceneReply, localChatter } from './local.js';
-import { SEG_IDS, SEGMENTS, CATEGORIES, TIERS, WEATHERS } from '../engine/data.js';
+import { SEG_IDS, SEGMENTS, CATEGORIES, TIERS, WEATHERS, isWeekend } from '../engine/data.js';
 import { ideaContext, PRIMS } from '../engine/ideas.js';
 import { legalActions, rivalCard } from '../engine/rivals.js';
 
@@ -118,6 +118,9 @@ export function packChatter(state, report) {
     rivalName: rivalHere ? rivalHere.name : null, rivalPrice: rivalHere ? rivalHere.price : null, rivalPromo: !!(rv && rv.promo && rv.promo.until >= report.day),
     orderOk: report.orders.some((o) => o.ok), orderFail: report.orders.some((o) => !o.ok), names,
     ingredients: TIERS[p.tier].name,
+    firstDay: report.day === 1, weekend: isWeekend(report.day), waste: Math.max(0, Math.round((p.left || 0) - (p.keep || 0))), unaware: report.unaware,
+    record: state.history.length > 3 && report.units >= 1.15 * Math.max(...state.history.slice(0, -1).map((x) => x.units)),
+    topSeg: (() => { let b = null; for (const g of SEG_IDS) { const x = report.segs[g]; if (x.served > 0 && (!b || x.served > b.n)) b = { n: x.served, g }; } return b ? SEGMENTS[b.g].name : null; })(),
   };
   return { facts, _local: { facts } };
 }

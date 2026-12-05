@@ -45,6 +45,7 @@ export function buildEnding(state) {
   add(reason !== 'bankrupt' && nw < 0, 92, '负资产经营学博士', `摊子还开着，但账上的每一块钱都姓“借”。撑满 ${days} 天的不是现金流，是胆量。`);
   add(f.flagship && nw < START_CASH, 95, '装修行业杰出贡献者', '格局是打开了，现金流没跟上。');
   add(f.franchise && f.franchise.ranaway && nw < START_CASH * 1.3, 85, '八千八百八十八元结业证', '总部跑得比你的外卖骑手还快。');
+  add(f.quit && days <= 3, 89, '光速考编选手', `摊还没捂热，人先凉了。老妈在电话那头说：我就知道。回来吧，资料都给你买好了。`);
   add(f.quit && nw >= START_CASH * 0.7 && totalProfit < 500, 88, '及时止损大师', '承认这个盘不行，比硬撑需要更多勇气。沉没成本不是成本。');
   add(f.festivalWin && f.mainTier === 'good', 84, '良心商业鬼才', '用好料、赚到钱、还拿了金锅铲。短剧都不敢这么拍。');
   add(f.mainTier === 'good' && totalProfit >= 12000, 80, '良心商业鬼才', '事实证明"吃了不烧心"可以是一门生意——前提是你会算账。');
@@ -88,6 +89,7 @@ export function buildEnding(state) {
 
 function advisorQuote(f, title) {
   if (f.reason === 'bankrupt') return `${f.days} 天，从一万到负数。不丢人，丢人的是下次还不算保本线。`;
+  if (f.quit && f.days <= 3) return `${f.days} 天？我直播间里泡面都比你坚持得久。不过也行——至少你亏的是试吃价。`;
   if (f.quit) return `能在第 ${f.days} 天喊停，比撑到第 28 天强。止损也是经营。`;
   if (f.nw < 0) return `撑是撑下来了，身家是负的 ${-f.nw}。你这不叫经营，叫给债主打工——先还钱，再谈梦想。`;
   if (f.flagship && f.nw < START_CASH) return '我说过：先把单摊做到保本线的 1.3 倍。你表哥说格局。现在你听谁的？';
