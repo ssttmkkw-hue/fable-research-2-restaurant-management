@@ -1,0 +1,13 @@
+{
+  "name": "laoban-bu-shaoxin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "《老板，不烧心！》——AI 市井餐饮经营模拟（Fable 独立实现）",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/run-all.mjs",
+    "sim": "node tests/sim-strategies.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
