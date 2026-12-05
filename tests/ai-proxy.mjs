@@ -199,6 +199,7 @@ async function suite(label, env, mock) {
     // 9) 统计接口（仅本机）
     const stats = await (await fetch(`${srv.base}/api/ai/stats`)).json();
     ok(stats.calls > 70 && stats.ok > 60 && stats.avgMs >= 0 && stats.errors.timeout === 1 && stats.inputTokens > 0, '统计接口有调用数/延迟/token', JSON.stringify(stats).slice(0, 300));
+    ok(stats.rejected && stats.rejected['session-budget'] === 3, '被预算/限流挡下的请求单独计数', JSON.stringify(stats.rejected));
     console.log(`  上游调用 ${stats.calls} 次，成功 ${stats.ok}，平均 ${stats.avgMs}ms（模拟上游，延迟不代表真实模型）`);
   } finally { await srv.stop(); }
 }

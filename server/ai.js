@@ -34,7 +34,7 @@ const enabled = () => !configError();
 // ---------- 用量与限流（内存；单进程足够，重启清零）----------
 const sessions = new Map(); // id -> {n, t}
 const ips = new Map(); // ip -> [timestamps]
-const stats = { day: '', dayCalls: 0, calls: 0, ok: 0, fail: 0, ms: 0, inTok: 0, outTok: 0, byTask: {}, errors: {}, active: 0, started: Date.now() };
+const stats = { day: '', dayCalls: 0, calls: 0, ok: 0, fail: 0, ms: 0, inTok: 0, outTok: 0, byTask: {}, errors: {}, rejected: {}, active: 0, started: Date.now() };
 const today = () => new Date().toISOString().slice(0, 10);
 function prune(now) {
   if (sessions.size > 5000) for (const [k, v] of sessions) if (now - v.t > 6 * 3600e3) sessions.delete(k);
@@ -64,7 +64,7 @@ export function aiStats() {
   return {
     enabled: enabled(), provider: CONFIG.provider, model: CONFIG.model, upSeconds: Math.round((Date.now() - stats.started) / 1000),
     calls: stats.calls, ok: stats.ok, fail: stats.fail, avgMs: stats.ok ? Math.round(stats.ms / stats.ok) : null,
-    inputTokens: stats.inTok, outputTokens: stats.outTok, today: stats.dayCalls, byTask: stats.byTask, errors: stats.errors,
+    inputTokens: stats.inTok, outputTokens: stats.outTok, today: stats.dayCalls, byTask: stats.byTask, errors: stats.errors, rejected: stats.rejected,
   };
 }
 export function describeConfig() {
@@ -171,7 +171,7 @@ export async function handleAI(body, ip = '?') {
   if (!session || !payload || typeof payload !== 'object' || Array.isArray(payload)) return fail('bad-request');
   if (!Object.prototype.hasOwnProperty.call(TASKS, task)) return fail('unknown-task');
   const no = admit(session, ip);
-  if (no) return fail(no);
+  if (no) { stats.rejected[no] = (stats.rejected[no] || 0) + 1; return fail(no); } // 没发给上游的拒绝单独计数
 
   const t0 = Date.now();
   stats.calls++; stats.active++;

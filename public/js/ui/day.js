@@ -193,6 +193,8 @@ export function runScreen(App, res) {
   const totalTicks = rep.slotsR.reduce((a, r) => a + Math.max(1, r.ticks.length), 0) || 1;
   let doneTicks = 0, sold = 0, rev = 0, lost = 0, lane = 0;
   const laneBusy = [0, 0, 0, 0];
+  // 出摊时段越多，每格走得越快：一天的动画控制在十秒上下
+  const tickMs = [175, 175, 135, 115][Math.min(3, Math.max(0, rep.slotsR.length - 1))];
   const banner = async (text, ms = 900) => { const b = h('div', { class: 'slotbanner' }, text); view.appendChild(b); await wait(ms); b.remove(); };
   const wait = async (ms) => { if (!skip) await sleep(ms); };
   const bubble = (b) => {
@@ -239,7 +241,7 @@ export function runScreen(App, res) {
           for (const b of bubbles) if (b.tick === t) bubble(b);
         }
         doneTicks++; bar.style.width = Math.round(doneTicks / totalTicks * 100) + '%';
-        await wait(175);
+        await wait(tickMs);
       }
       view.querySelectorAll('.soldstamp').forEach((n) => n.remove());
       await wait(350);
@@ -303,6 +305,7 @@ export function settleScreen(App, res) {
   const offItems = (rep.off || []).filter((e) => e.amt);
   const regNow = totalReg(s); const reg0 = Math.round(SEG_IDS.reduce((a, g) => a + rep.segs[g].reg0, 0));
   const rep0 = SEG_IDS.filter((g) => rep.segs[g].served > 0);
+  const ms = (rep.milestones || []).length ? h('div', { class: 'mstone' }, rep.milestones.map((m) => h('div', { class: 'ms' }, h('span', { class: 'ic' }, m.icon), h('div', null, h('b', null, m.title), h('div', null, m.text))))) : null;
   const heard = pickQuotes(rep.bubbles || [], 4);
   const heardCard = heard.length ? h('div', { class: 'card' }, h('h3', null, '👂 摊前听到的'),
     heard.map((b) => { const S = SEGMENTS[b.seg] || SEGMENTS.commuter; return h('div', { class: 'heard' + (LOST.has(b.kind) ? ' lost' : '') }, h('span', { class: 'hw' }, `${S.emoji} ${b.kind === 'regular' ? '熟客' : S.name}`), h('span', null, `“${b.text}”`)); })) : null;
@@ -344,7 +347,7 @@ export function settleScreen(App, res) {
     (res.promises || []).map((p) => h('div', { class: 'fx ' + (p.ok ? 'good' : 'bad'), style: { marginTop: '6px' } }, p.text)));
 
   const root = h('div', { class: 'screen' },
-    h('div', { class: 'scroll', style: { paddingTop: '18px' } }, receipt, flow, heardCard, detail, chatBox),
+    h('div', { class: 'scroll', style: { paddingTop: '18px' } }, receipt, ms, flow, heardCard, detail, chatBox),
     h('div', { class: 'foot' }, h('button', { class: 'btn', id: 'btn-close', onclick: () => App.afterSettle() }, s.pendingScene ? '收摊——咦，有人找' : '收摊')));
 
   // 街谈巷议：真实模型或本地模拟，明确标注来源

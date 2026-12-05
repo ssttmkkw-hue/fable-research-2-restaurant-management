@@ -1,0 +1,20 @@
+// 用无头机器人跑完一局，把存档塞进浏览器，直接截结局页和分享图。用法：node endshot.mjs <seed> <bot> <outPrefix>
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+const root = new URL('../../', import.meta.url).href;
+const { playBot } = await import(root + 'tests/bots.mjs');
+const { serialize } = await import(root + 'public/js/engine/game.js');
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const BASE = process.env.BASE || 'http://localhost:8787';
+const [seed, bot, out] = process.argv.slice(2);
+const { state } = playBot(Number(seed), bot);
+const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13'], locale: 'zh-CN' }); const p = await ctx.newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+await p.goto(BASE + '/');
+await p.evaluate((sv) => localStorage.setItem('bsx_save_v3', sv), serialize(state));
+await p.reload(); await p.getByText('看上一局的结局').click(); await p.waitForSelector('#end-title'); await p.waitForTimeout(500);
+await p.screenshot({ path: out + '-end.png', fullPage: false });
+const data = await p.evaluate(() => document.getElementById('sharecanvas').toDataURL('image/png'));
+fs.writeFileSync(out + '-share.png', Buffer.from(data.split(',')[1], 'base64'));
+console.log(await p.locator('#end-title').innerText(), errs);
+await b.close();

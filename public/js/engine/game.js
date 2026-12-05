@@ -33,6 +33,7 @@ export function newGame(seed, opts = {}) {
     ideas: { used: 0 },
     advisor: { sessions: [] },
     ai: { calls: 0, fails: 0, ms: 0, localCalls: 0 },
+    milestones: {}, // 里程碑 id -> 达成日
     stats: { capex: 0, loans: 0, moved: 0, pivots: 0, hbTotal: 0, soldoutDays: 0, wasteTotal: 0, bestDay: null, worstDay: null, promisesKept: 0, promisesBroken: 0 },
     ended: null,
     polSeq: 1,

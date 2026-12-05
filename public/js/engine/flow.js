@@ -8,6 +8,7 @@ import { rivalsNight, checkTruce, rivalsAt } from './rivals.js';
 import { checkHomework, makeSession } from './advisor.js';
 import { buildBubbles } from './lines.js';
 import { buildEnding } from './ending.js';
+import { checkMilestones } from './milestones.js';
 
 export function start(seed) { return G.newGame(seed); }
 
@@ -61,6 +62,7 @@ export function open(state) {
   const impressions = dailyImpressions(state, report);
   const promises = checkPromises(state, report);
   report.bubbles = buildBubbles(state, report);
+  report.milestones = checkMilestones(state, report);
   let scene = pickBeat(state, report);
   const fin = finalEvent(state);
   if (fin) scene = fin; // 最后一天：公布评选

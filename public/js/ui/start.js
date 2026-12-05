@@ -50,6 +50,7 @@ export function titleScreen(App) {
         save && save.phase !== 'ended' && save.phase !== 'setup' ? h('button', { class: 'btn ghost', id: 'btn-continue', style: { marginTop: '10px' }, onclick: () => App.resume() }, `继续上次（第 ${save.day} 天 · ${money(save.cash)}）`) : null,
         save && save.phase === 'ended' ? h('button', { class: 'btn ghost', style: { marginTop: '10px' }, onclick: () => App.resume() }, '看上一局的结局') : null),
       h('div', { class: 'seedrow' }, '街区编号', seedInput, h('span', { class: 'lightmuted' }, '同编号 = 同一条街')),
+      h('div', { class: 'lightmuted', style: { marginTop: '6px', fontSize: '12px' } }, '一局约 20–30 分钟 · 每一步自动存档，随时可以关掉'),
       h('div', { class: 'modebar', onclick: () => modeSheet(() => { modeEl.textContent = modeLabel(); }) }, 'AI 模式：', modeEl, ' ›')));
 }
 

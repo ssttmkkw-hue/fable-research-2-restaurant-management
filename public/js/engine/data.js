@@ -39,7 +39,7 @@ export const SEGMENTS = {
   },
   neighbor: {
     id: 'neighbor', name: '街坊', emoji: '👵', color: '#d0021b',
-    budgetAdj: 0.9, pW: 1.5, repW: 0.9, portW: 0.25, tol: 12,
+    budgetAdj: 0.95, pW: 1.5, repW: 0.9, portW: 0.25, tol: 12,
     visit: 0.55, conv: 0.104, wom: 1.0, alpha: 0.22, novelty: 0.15,
     qSat: 0.55, valueSat: 0.55, portSat: 0.06,
     appetite: [0.32, 0.15, 0.3, 0.08],
@@ -186,7 +186,7 @@ export const SPOT_TYPES = {
       neighbor: [520, 220, 600, 120], student: [120, 40, 160, 30], office: [150, 30, 160, 40],
       commuter: [200, 60, 180, 30], worker: [30, 20, 40, 10], night: [0, 0, 50, 110],
     },
-    fee: [30, 20, 35, 20], outside: [0.95, 1.55, 1.45, 0.95], shopRent: 230, shopUpfront: 16000,
+    fee: [30, 20, 35, 20], outside: [0.75, 1.45, 1.25, 0.9], shopRent: 230, shopUpfront: 16000,
     weekend: { neighbor: 1.25, student: 1.3, office: 0.9, commuter: 0.5, worker: 1, night: 1.3 },
     chengguan: 0.08,
     entities: ['squaredance', 'drivingschool', 'mahjong', 'courier'],

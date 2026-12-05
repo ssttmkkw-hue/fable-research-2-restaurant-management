@@ -21,7 +21,7 @@ function clip(ctx, text, maxW) {
   return t + '…';
 }
 
-function drawShare(canvas, e, quote) {
+function drawShare(canvas, e, quote, src = 'local') {
   const W = 720, H = 1040; canvas.width = W; canvas.height = H;
   const c = canvas.getContext('2d');
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b2233'); g.addColorStop(1, '#2a3350');
@@ -64,6 +64,7 @@ function drawShare(canvas, e, quote) {
   // 盘哥
   c.fillStyle = '#3a2a1c'; c.beginPath(); c.roundRect(36, 804, W - 72, 170, 20); c.fill();
   c.fillStyle = '#ff9f43'; c.font = F(24, 800); c.fillText('🧮 盘哥锐评', 60, 846);
+  { const tag = src === 'ai' ? '🤖 AI 生成' : '⚙️ 本地模拟'; c.fillStyle = '#a89a84'; c.font = F(18, 400); c.fillText(tag, W - 60 - c.measureText(tag).width, 844); }
   c.fillStyle = '#ffe9c4'; c.font = F(24, 400); wrapText(c, quote, 60, 884, W - 120, 34, 3);
   c.fillStyle = '#8f8a7d'; c.font = F(20, 400); c.fillText(`街区编号 ${e.seed} · 同编号可挑战同一条街`, 48, 1012);
 }
@@ -105,13 +106,14 @@ export function endingScreen(App, e) {
       h('button', { class: 'btn', id: 'btn-again', style: { marginTop: '10px' }, onclick: () => { App.clearSave(); App.title(); } }, '再开一局'),
       h('div', { class: 'lightmuted', style: { marginTop: '12px' } }, `本局用时约 ${mins} 分钟 · 真实模型调用 ${s.ai.calls} 次${s.ai.calls ? `（平均 ${Math.round(s.ai.ms / s.ai.calls)}ms）` : ''} · 本地模拟 ${s.ai.localCalls} 次${s.ai.fails ? ` · 模型失败后降级 ${s.ai.fails} 次` : ''}`)));
   let quote = e.quote;
-  const draw = () => { try { drawShare(canvas, e, quote); } catch (err) { console.error(err); } };
+  let quoteSrc = 'local';
+  const draw = () => { try { drawShare(canvas, e, quote, quoteSrc); } catch (err) { console.error(err); } };
   draw();
   if (AI.mode === 'remote') {
     (async () => {
       const { payload, vctx } = packEnding(e);
       const r = await App.ask('ending_comment', payload, vctx, 14000);
-      if (r.src === 'ai' && r.data) { quote = r.data.quote; quoteEl.textContent = quote; quoteBadge.innerHTML = ''; quoteBadge.appendChild(badge('ai')); if (r.data.epilogue) epilogue.textContent = r.data.epilogue; draw(); }
+      if (r.src === 'ai' && r.data) { quote = r.data.quote; quoteSrc = 'ai'; quoteEl.textContent = quote; quoteBadge.innerHTML = ''; quoteBadge.appendChild(badge('ai')); if (r.data.epilogue) epilogue.textContent = r.data.epilogue; draw(); }
     })();
   }
   return root;

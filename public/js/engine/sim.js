@@ -576,7 +576,8 @@ export function simulateDay(state) {
       state.rep[g] += Sg.alpha * (target - state.rep[g]) * Math.min(1, s.served / 15);
     }
     // 烧心：口碑直接受伤（传播力强的客群伤得重）
-    if (s.hb > 0) state.rep[g] -= Math.min(12, s.hb * Sg.wom * 1.1);
+    // 一百个人里烧心一个，和十个人里烧心一个，传出去的分量不一样：卖得多时按比例稀释（最多稀释到三成）
+    if (s.hb > 0) state.rep[g] -= Math.min(12, s.hb * Sg.wom * 1.1 * clamp(50 / Math.max(50, s.served), 0.3, 1));
     state.rep[g] = clamp(state.rep[g], 0, 100);
 
     // 熟客

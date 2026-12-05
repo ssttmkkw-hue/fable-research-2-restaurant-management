@@ -290,7 +290,7 @@ textarea.idea { width: 100%; min-height: 76px; border-radius: 12px; border: 1.5p
 .quote b { color: var(--orange); }
 #sharecanvas { width: 100%; border-radius: 12px; box-shadow: var(--shadow); }
 
-.toast { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); background: rgba(0, 0, 0, .82); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13.5px; z-index: 60; animation: toast 2.2s ease forwards; pointer-events: none; max-width: 86%; text-align: center; }
+.toast { position: absolute; left: 50%; top: calc(64px + var(--safe-t)); transform: translateX(-50%); max-width: 84%; text-align: center; background: rgba(0, 0, 0, .82); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13.5px; z-index: 60; animation: toast 2.2s ease forwards; pointer-events: none; max-width: 86%; text-align: center; }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 8px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 .spinner { text-align: center; color: #e9dfc8; padding: 30px 0; }
 @media (max-height: 640px) { .pano { height: 200px; } .neon { font-size: 36px; } .cart-art { font-size: 52px; } }
@@ -303,3 +303,11 @@ textarea.idea { width: 100%; min-height: 76px; border-radius: 12px; border: 1.5p
 .heard:last-child { border-bottom: 0; }
 .heard .hw { flex: 0 0 auto; font-size: 11.5px; color: #8b7a66; min-width: 58px; }
 .heard.lost span:last-child { color: #a3392c; }
+
+.mstone { margin: 0 0 12px; border-radius: 14px; padding: 10px 12px; background: linear-gradient(135deg, #fff1c9, #ffd98a); border: 2px solid #e6b24a; color: #4a3210; box-shadow: var(--shadow); animation: pop .5s ease both; }
+.mstone .ms { display: flex; gap: 10px; align-items: flex-start; }
+.mstone .ms + .ms { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d9a94a; }
+.mstone .ic { font-size: 26px; line-height: 1.1; }
+.mstone b { font-size: 15px; }
+.mstone .ms div div { font-size: 13px; line-height: 1.5; }
+@keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
